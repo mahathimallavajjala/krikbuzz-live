@@ -221,17 +221,52 @@ npm run build:frontend
 
 ---
 
-## Deployment Instructions
+## Render Deployment Instructions
 
-1. Provision **Supabase PostgreSQL** and configure `DATABASE_URL`.
-2. Set `NODE_ENV=production`, `JWT_SECRET`, `GEMINI_API_KEY`, and `FRONTEND_URL` in your backend host (Render / Railway / Fly.io).
-3. Run `npm --prefix backend run migrate && npm --prefix backend run seed`.
-4. Build and start backend: `npm --prefix backend run build && npm --prefix backend start`.
-5. Build `frontend/dist` (`npm --prefix frontend run build`) and deploy to Vercel / Netlify with `/api` and `/ws` proxied to your backend URL.
+1. Push the repository to GitHub.
+2. In Supabase, open **Connect** and copy the **Session Pooler** PostgreSQL connection string. It must contain the pooler host and database credentials supplied by Supabase. Do not use `localhost`, `127.0.0.1`, or `::1`.
+3. In Render, create a **Web Service** for this GitHub repository.
+4. Use these commands:
 
----
+```text
+Build command: npm --prefix backend install && npm --prefix backend run build
+Start command: npm --prefix backend start
+Health check: /api/health
+```
 
-## Future Enhancements
+5. Configure these Render environment variables:
 
-- **Redis Pub/Sub Adapter (G1)**: Horizontal WebSocket scaling across multiple Node.js instances.
-- **AI Innings Summary (G2)**: Automated end-of-innings narrative recap generated from innings ball records.
+| Variable | Required | Value |
+| --- | --- | --- |
+| `NODE_ENV` | Yes | `production` |
+| `DATABASE_URL` | Yes | Supabase Session Pooler PostgreSQL URL |
+| `JWT_SECRET` | Yes | Random secret of at least 32 characters |
+| `FRONTEND_URL` | Yes | Exact deployed Vercel origin, for example `https://project.vercel.app` |
+| `ALLOWED_ORIGINS` | Optional | Comma-separated exact frontend origins |
+| `GEMINI_API_KEY` | Optional | Google Gemini API key; fallback behavior remains available when empty |
+| `GEMINI_MODEL` | Optional | `gemini-2.5-flash` |
+| `JWT_EXPIRES_IN` | Optional | `7d` |
+| `SIMULATOR_INTERVAL_MS` | Optional | `3000` |
+| `SIMULATOR_AUTO_START` | Optional | `true` |
+| `ADMIN_EMAIL` | Optional | Production admin email |
+| `ADMIN_PASSWORD` | Optional | Production admin password; use a strong unique value |
+| `ADMIN_NAME` | Optional | `Match Admin` |
+
+Render supplies `PORT`; do not define or override it with a fixed local port.
+
+The server runs migrations and seed operations against `DATABASE_URL` before listening. In production, missing `DATABASE_URL` or a localhost URL produces a clear startup error. Database URLs and credentials are never logged.
+
+6. Save environment variables and redeploy. Verify:
+
+```text
+https://<your-render-service>.onrender.com/api/health
+```
+
+The response must be `{ "status": "ok" }`. Do not claim public deployment success until this endpoint and the WebSocket connection have been tested from the Vercel frontend.
+
+Vercel frontend variables:
+
+```text
+VITE_API_BASE_URL=https://<your-render-service>.onrender.com
+VITE_WS_URL=wss://<your-render-service>.onrender.com
+```

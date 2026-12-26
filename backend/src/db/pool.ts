@@ -1,14 +1,23 @@
 import { Pool, PoolClient, QueryResult, QueryResultRow } from 'pg';
 import { env } from '../config/env';
 
-const isSupabaseOrSsl =
-  env.databaseUrl.includes('supabase.co') ||
-  env.databaseUrl.includes('sslmode=require') ||
-  env.nodeEnv === 'production';
+if (!env.databaseUrl) {
+  throw new Error(
+    env.nodeEnv === 'production'
+      ? 'Missing required production environment variable: DATABASE_URL'
+      : 'DATABASE_URL is not configured. Set it for local PostgreSQL or the Supabase Session Pooler.'
+  );
+}
+
+const sslRequested = /sslmode=require|sslmode=verify-full/i.test(env.databaseUrl);
+const isHostedDatabase =
+  env.nodeEnv === 'production' ||
+  /supabase\.co|supabase\.com|pooler/i.test(env.databaseUrl);
+const useSsl = sslRequested || isHostedDatabase;
 
 export const pool = new Pool({
   connectionString: env.databaseUrl,
-  ssl: isSupabaseOrSsl ? { rejectUnauthorized: false } : false,
+  ssl: useSsl ? { rejectUnauthorized: false } : false,
   max: 20,
   idleTimeoutMillis: 30000,
   connectionTimeoutMillis: 5000

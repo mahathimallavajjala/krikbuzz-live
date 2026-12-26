@@ -43,12 +43,23 @@ export function useMatchSocket({
       if (unmounted) return;
       setStatus(retryAttempt === 0 ? 'connecting' : 'reconnecting');
 
-      const protocol = window.location.protocol === 'https:' ? 'wss:' : 'ws:';
-      const url = `${protocol}//${window.location.host}/ws?matchId=${encodeURIComponent(
-        matchId
-      )}&since=${lastSeqRef.current}`;
+      const configuredWsUrl = import.meta.env.VITE_WS_URL?.replace(/\/$/, '');
+      let wsUrl: string;
+      if (configuredWsUrl) {
+        wsUrl = `${configuredWsUrl}/ws?matchId=${encodeURIComponent(matchId)}&since=${lastSeqRef.current}`;
+      } else {
+        const apiBaseUrl = (import.meta.env.VITE_API_BASE_URL || '').replace(/\/$/, '');
+        if (apiBaseUrl) {
+          const backendUrl = new URL(apiBaseUrl, window.location.origin);
+          backendUrl.protocol = backendUrl.protocol === 'https:' ? 'wss:' : 'ws:';
+          wsUrl = `${backendUrl.protocol}//${backendUrl.host}/ws?matchId=${encodeURIComponent(matchId)}&since=${lastSeqRef.current}`;
+        } else {
+          const protocol = window.location.protocol === 'https:' ? 'wss:' : 'ws:';
+          wsUrl = `${protocol}//${window.location.host}/ws?matchId=${encodeURIComponent(matchId)}&since=${lastSeqRef.current}`;
+        }
+      }
 
-      ws = new WebSocket(url);
+      ws = new WebSocket(wsUrl);
 
       ws.onopen = () => {
         if (unmounted) return;

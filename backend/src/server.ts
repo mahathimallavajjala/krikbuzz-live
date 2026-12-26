@@ -17,7 +17,7 @@ async function start() {
   const realtimeHub = new RealtimeHub(server);
   const stopCommentary = registerCommentaryListener();
 
-  server.listen(env.port, async () => {
+  server.listen(env.port, '0.0.0.0', async () => {
     console.log(`[Server] Krikbuzz Live backend listening on port ${env.port}`);
     try {
       await initDemoSimulator();
@@ -41,7 +41,9 @@ async function start() {
   process.on('SIGTERM', shutdown);
 }
 
-start().catch((err) => {
-  console.error('[Server] Startup error:', err);
+start().catch(async (err) => {
+  const message = err instanceof Error ? err.message : 'Unknown startup failure';
+  console.error(`[Server] Startup failed: ${message}`);
+  await pool.end().catch(() => undefined);
   process.exit(1);
 });

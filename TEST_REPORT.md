@@ -40,3 +40,17 @@
 ## Known Issues / Scope Notes
 - **G1 (Redis Scaling)**: Not implemented; current WebSocket hub uses in-memory `matchClients` (single-instance).
 - **G2 (AI Innings Summary)**: Not implemented; per-ball commentary and Match Q&A are implemented.
+
+## Deployment Audit Results (2026-12-26)
+- Backend TypeScript build: **PASS** (`npm run build:backend`).
+- Frontend TypeScript/Vite build: **PASS** (`npm run build:frontend`).
+- Health endpoint test: **PASS** (`GET /api/health` returned `200`).
+- Supabase migration/seed and database-dependent suites: **NOT RUN** because the repository currently has no configured Supabase Session Pooler `DATABASE_URL`.
+- Public Render/Vercel deployment and browser reconnect testing: **NOT RUN** because hosted account credentials and service URLs are required.
+
+### Render Environment Validation
+- Missing production `DATABASE_URL`: **PASS** — startup exited with a clear missing-variable message.
+- Production `DATABASE_URL` containing localhost/127.0.0.1/::1: **PASS** — startup rejected the URL instead of connecting locally.
+- Public Supabase migration and seed: **NOT RUN** — the exact Session Pooler URL was not provided to this workspace.
+
+The earlier suite totals above describe a historical database-backed test report and must be revalidated against the exact configured Supabase instance before public submission.

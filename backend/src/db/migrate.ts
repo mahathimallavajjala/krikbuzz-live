@@ -55,7 +55,8 @@ if (require.main === module) {
       process.exit(0);
     })
     .catch(async (err) => {
-      console.error('[Migrate] Migration failed:', err);
+      const message = err instanceof Error ? err.message : 'Unknown migration failure';
+      console.error(`[Migrate] Migration failed: ${message}`);
       await pool.end();
       process.exit(1);
     });

@@ -83,7 +83,7 @@ export class RealtimeHub {
     this.wss = new WebSocketServer({ noServer: true });
     this.io = new SocketIOServer(server, {
       cors: {
-        origin: env.frontendUrl,
+        origin: env.allowedOrigins,
         credentials: true
       }
     });

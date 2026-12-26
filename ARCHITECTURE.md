@@ -53,3 +53,41 @@ Defined in `backend/src/db/migrations/001_init.sql` and `002_match_seq.sql`:
 2. On the first ball of an over, predictions for that over are locked (`locked = TRUE`).
 3. On the 6th legal ball of an over, `scoreCompletedOver` sums runs from `balls`, awards `10` (exact), `3` (adjacent), or `0` (incorrect), and inserts into `prediction_scores` with `ON CONFLICT (prediction_id) DO NOTHING`.
 4. `GET /api/matches/:id/leaderboard` aggregates `prediction_scores` per user and emits `leaderboard_update` over WebSocket.
+
+## 9. Deployment Topology
+
+```mermaid
+flowchart LR
+  Browser[Browser / Mobile] -->|HTTPS REST| Vercel[Vercel React SPA]
+  Browser -->|WSS /ws| Render[Render Node.js Web Server]
+  Vercel -->|VITE_API_BASE_URL| Render
+  Vercel -->|VITE_WS_URL| Render
+  Render -->|Session Pooler / TLS| Supabase[(Supabase PostgreSQL)]
+  Render -->|Optional API calls| Gemini[Google Gemini]
+```
+
+- Vercel hosts static frontend assets and SPA routing.
+- Render hosts the persistent Node.js HTTP server, `ws` upgrade handler, Socket.IO upgrade handler, simulator, migrations, and seed process.
+- Supabase stores normalized users, matches, innings, balls, predictions, chat, and commentary.
+- Google Gemini is backend-only and is never embedded in the Vite bundle.
+
+## 10. Deployment Environment Flow
+
+- Development loads `backend/.env` and then a repository root `.env` relative to source/dist paths; process environment values are not overwritten.
+- Production uses hosted environment variables from Render. `NODE_ENV=production` requires `DATABASE_URL`, `JWT_SECRET`, and `FRONTEND_URL`.
+- CORS and Socket.IO origin lists are derived from `FRONTEND_URL` and optional comma-separated `ALLOWED_ORIGINS`.
+- Supabase pooler connections use TLS; local plain PostgreSQL remains possible only by explicit local configuration.
+
+## 11. API and WebSocket Flow
+
+- REST: `GET/POST /api/*` routes are handled by Express and use JWT where protected.
+- Raw WebSocket: `/ws?matchId=<id>&since=<seq>` replays missed PostgreSQL balls and drains live events in sequence order.
+- Socket.IO: `/socket.io?matchId=<id>&since=<seq>` is retained as an additional real-time transport.
+- Both transports share replay and deduplication behavior and do not replace persisted delivery records.
+
+## 12. Technology Trade-offs
+
+- PostgreSQL sequence and replay provide lossless reconnect semantics but keep WebSocket state tied to one Node process unless Redis Pub/Sub is added.
+- Direct per-ball database writes preserve auditability and ordering over a separate in-memory queue.
+- Gemini grounding is fact-first: database-derived values are computed before AI and failures fall back to deterministic commentary/refusal behavior.
+- Session Pooler is preferred for hosted serverless or short-lived application connections; it may require TLS and uses the Supabase database role credentials supplied in `DATABASE_URL`.

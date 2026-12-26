@@ -1,18 +1,50 @@
 import dotenv from 'dotenv';
 import path from 'path';
+import crypto from 'crypto';
 
-// Load from backend/.env first, then root .env if present
-dotenv.config({ path: path.resolve(process.cwd(), '.env') });
-dotenv.config({ path: path.resolve(process.cwd(), '../.env') });
+// Load local configuration relative to this source file, not process.cwd().
+// Render/Vercel platform variables remain the source of truth and are never overridden.
+const backendEnvPath = path.resolve(__dirname, '../../.env');
+const rootEnvPath = path.resolve(__dirname, '../../../.env');
+dotenv.config({ path: backendEnvPath, override: false });
+dotenv.config({ path: rootEnvPath, override: false });
+
+const nodeEnv = process.env.NODE_ENV || 'development';
+const databaseUrl = (process.env.DATABASE_URL || '').trim();
+
+if (nodeEnv === 'production') {
+  if (!databaseUrl) {
+    throw new Error(
+      'Missing required production environment variable: DATABASE_URL. Set it in Render to the Supabase Session Pooler PostgreSQL connection string.'
+    );
+  }
+
+  const missingNonDatabase = ['JWT_SECRET', 'FRONTEND_URL'].filter(
+    (key) => !process.env[key]?.trim()
+  );
+  if (missingNonDatabase.length > 0) {
+    throw new Error(
+      `Missing required production environment variables: ${missingNonDatabase.join(', ')}`
+    );
+  }
+
+  if (/localhost|127\.0\.0\.1|\[?::1\]?/i.test(databaseUrl)) {
+    throw new Error(
+      'Invalid production DATABASE_URL: localhost PostgreSQL is not allowed. Set DATABASE_URL in Render to the Supabase Session Pooler connection string.'
+    );
+  }
+}
 
 export const env = {
   port: Number(process.env.PORT || 4000),
-  nodeEnv: process.env.NODE_ENV || 'development',
+  nodeEnv,
   frontendUrl: process.env.FRONTEND_URL || 'http://localhost:5173',
-  databaseUrl:
-    process.env.DATABASE_URL ||
-    'postgresql://postgres:postgres@localhost:5432/krikbuzz_live',
-  jwtSecret: process.env.JWT_SECRET || 'dev-only-insecure-secret-change-in-prod',
+  allowedOrigins: (process.env.ALLOWED_ORIGINS || process.env.FRONTEND_URL || 'http://localhost:5173')
+    .split(',')
+    .map((origin) => origin.trim())
+    .filter(Boolean),
+  databaseUrl,
+  jwtSecret: process.env.JWT_SECRET || crypto.randomBytes(32).toString('hex'),
   jwtExpiresIn: process.env.JWT_EXPIRES_IN || '7d',
   geminiApiKey: process.env.GEMINI_API_KEY || '',
   geminiModel: process.env.GEMINI_MODEL || 'gemini-2.5-flash',
