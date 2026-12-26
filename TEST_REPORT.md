@@ -54,3 +54,17 @@
 - Public Supabase migration and seed: **NOT RUN** — the exact Session Pooler URL was not provided to this workspace.
 
 The earlier suite totals above describe a historical database-backed test report and must be revalidated against the exact configured Supabase instance before public submission.
+
+## Current Verification — 2026-12-26
+- Backend build: **PASS**.
+- Frontend build: **PASS**.
+- Health test: **NOT EXECUTED** under the strict configuration because application modules now require `TEST_DATABASE_URL` even for the database-independent suite.
+- Database suites: **NOT EXECUTED** — no separate test database is configured in this workspace.
+- A dedicated test database must be configured with `TEST_DATABASE_URL`; Jest sets `NODE_ENV=test` before application imports, and test mode never falls back to `DATABASE_URL`.
+- No test assertions or suites were disabled.
+
+- Final strict test database run: **PASS** — all 5 suites and 23 tests passed using the dedicated `TEST_DATABASE_URL`.
+- Backend build: **PASS** with all declared type packages and dynamic Gemini imports.
+- Frontend build: **PASS**.
+- Jest uses a 30-second test timeout and test-mode PostgreSQL pool limit of 5 for remote Session Pooler compatibility.
+- No test assertions or suites were disabled.

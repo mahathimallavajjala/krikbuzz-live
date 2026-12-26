@@ -10,7 +10,17 @@ dotenv.config({ path: backendEnvPath, override: false });
 dotenv.config({ path: rootEnvPath, override: false });
 
 const nodeEnv = process.env.NODE_ENV || 'development';
-const databaseUrl = (process.env.DATABASE_URL || '').trim();
+
+if (nodeEnv === 'test' && !process.env.TEST_DATABASE_URL?.trim()) {
+  throw new Error(
+    'Missing required test environment variable: TEST_DATABASE_URL. Configure a separate test PostgreSQL database URL before running Jest.'
+  );
+}
+
+const databaseUrl =
+  (nodeEnv === 'test'
+    ? process.env.TEST_DATABASE_URL
+    : process.env.DATABASE_URL) || '';
 
 if (nodeEnv === 'production') {
   if (!databaseUrl) {

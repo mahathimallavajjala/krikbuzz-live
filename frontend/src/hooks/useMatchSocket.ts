@@ -43,20 +43,25 @@ export function useMatchSocket({
       if (unmounted) return;
       setStatus(retryAttempt === 0 ? 'connecting' : 'reconnecting');
 
-      const configuredWsUrl = import.meta.env.VITE_WS_URL?.replace(/\/$/, '');
+      const configuredWsUrl = import.meta.env.VITE_WS_URL?.trim().replace(/\/$/, '');
+      const apiBaseUrl = (import.meta.env.VITE_API_BASE_URL || '').trim().replace(/\/$/, '');
+
+      if (import.meta.env.PROD) {
+        if (!configuredWsUrl && !apiBaseUrl) {
+          throw new Error('Missing VITE_WS_URL or VITE_API_BASE_URL. Configure the deployed backend URL in Vercel.');
+        }
+        if (/^wss?:\/\/localhost|^wss?:\/\/127\.0\.0\.1|^wss?:\/\/\[?::1\]?/i.test(configuredWsUrl || '')) {
+          throw new Error('Invalid VITE_WS_URL. Production must use wss:// with the deployed backend URL.');
+        }
+      }
+
       let wsUrl: string;
       if (configuredWsUrl) {
         wsUrl = `${configuredWsUrl}/ws?matchId=${encodeURIComponent(matchId)}&since=${lastSeqRef.current}`;
       } else {
-        const apiBaseUrl = (import.meta.env.VITE_API_BASE_URL || '').replace(/\/$/, '');
-        if (apiBaseUrl) {
-          const backendUrl = new URL(apiBaseUrl, window.location.origin);
-          backendUrl.protocol = backendUrl.protocol === 'https:' ? 'wss:' : 'ws:';
-          wsUrl = `${backendUrl.protocol}//${backendUrl.host}/ws?matchId=${encodeURIComponent(matchId)}&since=${lastSeqRef.current}`;
-        } else {
-          const protocol = window.location.protocol === 'https:' ? 'wss:' : 'ws:';
-          wsUrl = `${protocol}//${window.location.host}/ws?matchId=${encodeURIComponent(matchId)}&since=${lastSeqRef.current}`;
-        }
+        const backendUrl = new URL(apiBaseUrl, window.location.origin);
+        backendUrl.protocol = backendUrl.protocol === 'https:' ? 'wss:' : 'ws:';
+        wsUrl = `${backendUrl.protocol}//${backendUrl.host}/ws?matchId=${encodeURIComponent(matchId)}&since=${lastSeqRef.current}`;
       }
 
       ws = new WebSocket(wsUrl);

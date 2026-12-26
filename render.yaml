@@ -3,7 +3,7 @@ services:
     name: krikbuzz-live-api
     runtime: node
     plan: free
-    buildCommand: npm --prefix backend install && npm --prefix backend run build
+    buildCommand: npm --prefix backend ci --include=dev && npm --prefix backend run build
     startCommand: npm --prefix backend start
     healthCheckPath: /api/health
     envVars:
@@ -31,3 +31,5 @@ services:
         sync: false
       - key: ALLOWED_ORIGINS
         sync: false
+      - key: NODE_VERSION
+        value: 22

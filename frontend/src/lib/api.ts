@@ -30,7 +30,18 @@ export class ApiError extends Error {
   }
 }
 
-const API_BASE_URL = (import.meta.env.VITE_API_BASE_URL || '').replace(/\/$/, '');
+const configuredApiBaseUrl = (import.meta.env.VITE_API_BASE_URL || '').trim().replace(/\/$/, '');
+
+if (import.meta.env.PROD) {
+  if (!configuredApiBaseUrl) {
+    throw new Error('Missing VITE_API_BASE_URL. Configure the deployed backend HTTPS URL in Vercel.');
+  }
+  if (/^https?:\/\/localhost|^https?:\/\/127\.0\.0\.1|^https?:\/\/\[?::1\]?/i.test(configuredApiBaseUrl)) {
+    throw new Error('Invalid VITE_API_BASE_URL. Production must use the deployed backend HTTPS URL, not localhost.');
+  }
+}
+
+const API_BASE_URL = configuredApiBaseUrl;
 
 function apiUrl(path: string): string {
   return `${API_BASE_URL}${path}`;

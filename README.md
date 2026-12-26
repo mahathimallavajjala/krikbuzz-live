@@ -203,13 +203,17 @@ npm run dev:frontend
 ## Testing Instructions
 
 ```bash
-# Run all backend Jest + Supertest integration & WebSocket load tests
+# Configure a separate PostgreSQL test database first.
+# Set TEST_DATABASE_URL in backend/.env or the terminal environment.
+
 npm test
 
 # Production builds
 npm run build:backend
 npm run build:frontend
 ```
+
+Jest sets `NODE_ENV=test` before application modules are imported. Test mode requires `TEST_DATABASE_URL` and never falls back to `DATABASE_URL`. Do not point the test variable at the production database: test setup runs migrations and seed operations against the selected database.
 
 ---
 
@@ -270,3 +274,42 @@ Vercel frontend variables:
 VITE_API_BASE_URL=https://<your-render-service>.onrender.com
 VITE_WS_URL=wss://<your-render-service>.onrender.com
 ```
+
+Vercel project settings for the frontend-only deployment:
+
+```text
+Root Directory: frontend
+Framework Preset: Vite
+Install Command: npm install
+Build Command: npm run build
+Output Directory: dist
+Node.js Version: 22
+```
+
+Do not set Render/backend variables in Vercel. The repository also includes root `vercel.json` and `frontend/vercel.json` as fallback deployment configuration. No public Render or Vercel URL should be invented or committed.
+
+---
+
+## Testing
+
+| Variable | Required | Value |
+| --- | --- | --- |
+| `NODE_ENV` | Yes | `test` |
+| `DATABASE_URL` | Yes | PostgreSQL URL for testing (e.g. `postgres://user:pass@host:port/dbname`) |
+| `JWT_SECRET` | Yes | Random secret of at least 32 characters |
+| `FRONTEND_URL` | Yes | Exact deployed Vercel origin, for example `https://project.vercel.app` |
+| `ALLOWED_ORIGINS` | Optional | Comma-separated exact frontend origins |
+| `GEMINI_API_KEY` | Optional | Google Gemini API key; fallback behavior remains available when empty |
+| `GEMINI_MODEL` | Optional | `gemini-2.5-flash` |
+| `JWT_EXPIRES_IN` | Optional | `7d` |
+| `SIMULATOR_INTERVAL_MS` | Optional | `3000` |
+| `SIMULATOR_AUTO_START` | Optional | `true` |
+| `ADMIN_EMAIL` | Optional | Production admin email |
+| `ADMIN_PASSWORD` | Optional | Production admin password; use a strong unique value |
+| `ADMIN_NAME` | Optional | `Match Admin` |
+
+Test-specific variables:
+
+| Variable | Required | Value |
+| --- | --- | --- |
+| `TEST_DATABASE_URL` | Test only | Required dedicated PostgreSQL test database URL; replaces `DATABASE_URL` completely when `NODE_ENV=test` |

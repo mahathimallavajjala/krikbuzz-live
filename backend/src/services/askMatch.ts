@@ -1,15 +1,31 @@
-import { GoogleGenAI } from '@google/genai';
 import { env } from '../config/env';
 import { query } from '../db/pool';
 import { BallRecord, computeMatchScoreboard, formatBallLabel } from './scoreboard';
 
-let geminiClient: GoogleGenAI | null = null;
-function getGeminiClient(): GoogleGenAI | null {
+interface GeminiClient {
+  models: {
+    generateContent(args: unknown): Promise<{ text?: string }>;
+  };
+}
+
+let geminiClient: GeminiClient | null = null;
+let geminiLoadWarned = false;
+
+async function getGeminiClient(): Promise<GeminiClient | null> {
   if (!env.geminiApiKey) return null;
-  if (!geminiClient) {
-    geminiClient = new GoogleGenAI({ apiKey: env.geminiApiKey });
+  if (geminiClient) return geminiClient;
+
+  try {
+    const module = await import('@google/genai');
+    geminiClient = new module.GoogleGenAI({ apiKey: env.geminiApiKey }) as GeminiClient;
+    return geminiClient;
+  } catch (err) {
+    if (!geminiLoadWarned) {
+      geminiLoadWarned = true;
+      console.warn('[AskMatch] Gemini unavailable; using grounded fallback:', (err as Error).message);
+    }
+    return null;
   }
-  return geminiClient;
 }
 
 export interface VerifiedMatchFacts {
@@ -228,7 +244,7 @@ export async function answerMatchQuestion(
     };
   }
 
-  const client = getGeminiClient();
+  const client = await getGeminiClient();
   if (!client) {
     return {
       answer: formatGroundedAnswer(question, facts),

@@ -11,5 +11,8 @@
     "migrate": "npm --prefix backend run migrate",
     "seed": "npm --prefix backend run seed",
     "test": "npm --prefix backend test"
+  },
+  "engines": {
+    "node": "22.x"
   }
 }

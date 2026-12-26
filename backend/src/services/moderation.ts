@@ -1,4 +1,3 @@
-import { GoogleGenAI } from '@google/genai';
 import { env } from '../config/env';
 
 export interface ModerationResult {
@@ -33,13 +32,30 @@ export function runLocalModeration(text: string): ModerationResult {
   return { allowed: true, reason: 'ok', source: 'local' };
 }
 
-let geminiClient: GoogleGenAI | null = null;
-function getGeminiClient(): GoogleGenAI | null {
+interface GeminiClient {
+  models: {
+    generateContent(args: unknown): Promise<{ text?: string }>;
+  };
+}
+
+let geminiClient: GeminiClient | null = null;
+let geminiLoadWarned = false;
+
+async function getGeminiClient(): Promise<GeminiClient | null> {
   if (!env.geminiApiKey) return null;
-  if (!geminiClient) {
-    geminiClient = new GoogleGenAI({ apiKey: env.geminiApiKey });
+  if (geminiClient) return geminiClient;
+
+  try {
+    const module = await import('@google/genai');
+    geminiClient = new module.GoogleGenAI({ apiKey: env.geminiApiKey }) as GeminiClient;
+    return geminiClient;
+  } catch (err) {
+    if (!geminiLoadWarned) {
+      geminiLoadWarned = true;
+      console.warn('[Moderation] Gemini unavailable; using local filter:', (err as Error).message);
+    }
+    return null;
   }
-  return geminiClient;
 }
 
 export async function moderateChatMessage(text: string): Promise<ModerationResult> {
@@ -49,7 +65,7 @@ export async function moderateChatMessage(text: string): Promise<ModerationResul
     return local;
   }
 
-  const client = getGeminiClient();
+  const client = await getGeminiClient();
   if (!client) {
     return local;
   }
