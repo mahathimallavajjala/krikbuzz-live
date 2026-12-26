@@ -1,0 +1,42 @@
+# Krikbuzz Live — Test Report
+
+## Summary
+- **Test Runner**: Jest (`--runInBand`) + Supertest + `ws` against PostgreSQL 16 (`krikbuzz_live`)
+- **Total Suites**: 5 passed, 0 failed
+- **Total Tests**: 23 passed, 0 failed
+
+## Test Cases & Results
+
+| Suite | Test Case | Expected Result | Actual Result | Status |
+| --- | --- | --- | --- | --- |
+| `health.test.ts` | `GET /api/health` | `200 { status: "ok" }` | `200 { status: "ok" }` | **PASS** |
+| `phase2-3.test.ts` | `POST /api/auth/signup` (client sends `role: 'admin'`) | `201`, assigns `role: 'fan'` | `201`, `role: 'fan'` | **PASS** |
+| `phase2-3.test.ts` | Duplicate email signup | `409 Conflict` | `409 Conflict` | **PASS** |
+| `phase2-3.test.ts` | Invalid login password | `401 Unauthorized` | `401 Unauthorized` | **PASS** |
+| `phase2-3.test.ts` | Seeded admin login | `200`, `role: 'admin'` | `200`, `role: 'admin'` | **PASS** |
+| `phase2-3.test.ts` | `GET /api/auth/me` without/with JWT | `401` / `200` | `401` / `200` | **PASS** |
+| `phase2-3.test.ts` | `POST /api/matches/demo/simulate` (no auth / fan) | `401` / `403` | `401` / `403` | **PASS** |
+| `phase2-3.test.ts` | Admin `step` & `/balls?since=` ordering | Strictly increasing `seq` | Strictly increasing `seq` | **PASS** |
+| `phase2-3.test.ts` | `GET /api/matches` scoreboard | Computed from stored balls | Computed from stored balls | **PASS** |
+| `phase2-3.test.ts` | `computeInningsFromBalls` (wides, noballs, wickets) | Runs `13`, overs `0.3`, RR `26` | Runs `13`, overs `0.3`, RR `26` | **PASS** |
+| `phase4-ws.test.ts` | Live `/ws` ball broadcast | `{ type: "ball" }`, increasing `seq` | `{ type: "ball" }`, increasing `seq` | **PASS** |
+| `phase4-ws.test.ts` | Reconnect replay + concurrent live ball | 4 balls in order, 0 duplicates | 4 balls in order, 0 duplicates | **PASS** |
+| `phase4-ws.test.ts` | 60 concurrent WebSocket clients | All 60 receive `< 1000ms` | All 60 received (`max = 9ms`) | **PASS** |
+| `phase6-7.test.ts` | Bucket & scoring math (`10`/`3`/`0`) | Exact `10`, adj `3`, opp `0` | Exact `10`, adj `3`, opp `0` | **PASS** |
+| `phase6-7.test.ts` | Unauth / started-over prediction | `401` / `409` | `401` / `409` | **PASS** |
+| `phase6-7.test.ts` | 5 simultaneous duplicate predictions | `1` x `201`, `4` x `409` | `1` x `201`, `4` x `409` | **PASS** |
+| `phase6-7.test.ts` | Double scoring prevention & leaderboard | `2` scored then `0`, 10 pts | `2` scored then `0`, 10 pts | **PASS** |
+| `phase6-7.test.ts` | Abusive chat message moderation | `422`, 0 rows persisted | `422`, 0 rows persisted | **PASS** |
+| `phase6-7.test.ts` | 8 simultaneous chat burst (5/10s limit) | `5` x `201`, `3` x `429` | `5` x `201`, `3` x `429` | **PASS** |
+| `phase8-ai.test.ts` | Async AI commentary persistence | Row persisted in `commentary` | Row persisted in `commentary` | **PASS** |
+| `phase8-ai.test.ts` | Fallback commentary formatting | Formats 6, 4, wicket, wide | Formats 6, 4, wicket, wide | **PASS** |
+| `phase8-ai.test.ts` | Grounded Ask the Match answers | Matches PostgreSQL facts | Matches PostgreSQL facts | **PASS** |
+| `phase8-ai.test.ts` | Unanswerable questions refusal | Explicit refusal | Explicit refusal | **PASS** |
+
+## Verified Performance Results
+- **60 Concurrent WebSocket Clients Broadcast Latency** (`phase4-ws.test.ts`):
+  - `min = 3 ms`, `p50 = 7 ms`, `p95 = 9 ms`, `max = 9 ms`
+
+## Known Issues / Scope Notes
+- **G1 (Redis Scaling)**: Not implemented; current WebSocket hub uses in-memory `matchClients` (single-instance).
+- **G2 (AI Innings Summary)**: Not implemented; per-ball commentary and Match Q&A are implemented.
