@@ -18,7 +18,7 @@ const useSsl = sslRequested || isHostedDatabase;
 export const pool = new Pool({
   connectionString: env.databaseUrl,
   ssl: useSsl ? { rejectUnauthorized: false } : false,
-  max: env.nodeEnv === 'test' ? 5 : 20,
+  max: env.nodeEnv === 'test' ? 2 : 5,
   idleTimeoutMillis: 30000,
   connectionTimeoutMillis: 5000
 });
