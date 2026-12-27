@@ -313,3 +313,60 @@ Test-specific variables:
 | Variable | Required | Value |
 | --- | --- | --- |
 | `TEST_DATABASE_URL` | Test only | Required dedicated PostgreSQL test database URL; replaces `DATABASE_URL` completely when `NODE_ENV=test` |
+## Feature Implementation Status
+
+| Feature | Status |
+|---|---|
+| Live match listing | Implemented |
+| Live scoreboard | Implemented |
+| Ball-by-ball commentary | Implemented |
+| WebSocket reconnection and replay | Implemented |
+| User authentication | Implemented |
+| Match predictions | Implemented |
+| Leaderboard | Implemented |
+| Fan chat and moderation | Implemented |
+| AI-powered match commentary | Implemented |
+| Ask the Match AI assistant | Implemented |
+| Admin dashboard and simulator controls | Implemented |
+
+*Note: Verify each feature on the deployed application before final submission.*
+
+## Test Login Instructions
+
+- New users can register through the application's signup page.
+- Existing users can log in using their registered email and password.
+- Admin access is configured through the backend environment variables `ADMIN_EMAIL` and `ADMIN_PASSWORD`.
+- Never publish production passwords, JWT secrets, or database credentials in this repository.
+
+For evaluator testing, provide a dedicated demo account through Accio's private submission field if available.
+
+## AI Usage Log
+
+Krikbuzz Live integrates Google's Gemini API using the `@google/genai` SDK.
+
+AI is used for:
+1. **AI Commentary:** Generates contextual cricket commentary for match events.
+2. **Chat Moderation:** Assists in identifying inappropriate messages.
+3. **Ask the Match:** Answers match-related questions using available PostgreSQL match statistics.
+
+The backend handles AI requests. The Match Q&A feature is designed to use database-grounded information and avoid unsupported statistical answers.
+
+Fallback behavior is provided when AI services are unavailable. The Gemini API key is stored in backend environment variables and is never exposed in the frontend.
+
+## Deployment Links
+
+- **Live Application:** https://krikbuzz-live-mfm9.vercel.app/
+- **GitHub Repository:** https://github.com/mahathimallavajjala/krikbuzz-live
+- **Backend Health Check:** https://krikbuzz-live-2-a3z5.onrender.com/api/health
+
+## Screenshots
+
+Add genuine screenshots of:
+- Homepage with live matches.
+- Match centre with scoreboard.
+- Ball-by-ball commentary.
+- Predictions and leaderboard.
+- Fan chat and Ask the Match.
+- Admin dashboard.
+
+Store screenshots in `docs/screenshots/` and update the image references.
